@@ -4,10 +4,12 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel, Field, model_validator
 
 from backend import db
 
@@ -174,3 +176,164 @@ def list_handlers(connection: Db) -> list[dict[str, Any]]:
         "SELECT data FROM handlers ORDER BY handler_id"
     ).fetchall()
     return [json.loads(row["data"]) for row in rows]
+
+
+class Step(BaseModel):
+    thread_id: str
+    kind: Literal["tool_call", "tool_result", "message"]
+    content: str
+
+
+class Decision(BaseModel):
+    thread_id: str
+    decision: Literal["approve", "decline", "refer"]
+    payout: float = Field(ge=0)
+    reason: str = Field(min_length=1)
+    policy_section: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def no_payout_unless_approved(self) -> Self:
+        if self.decision != "approve" and self.payout != 0:
+            raise ValueError("Only an approval can have a payout")
+        return self
+
+
+class Payment(BaseModel):
+    amount: float = Field(gt=0)
+
+
+class SignOff(BaseModel):
+    handler_id: str
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def require_status(
+    connection: sqlite3.Connection, claim_id: str, *allowed: str
+) -> None:
+    status = find(
+        connection, "SELECT status FROM claims WHERE claim_id = ?", claim_id, "Claim"
+    )["status"]
+    if status not in allowed:
+        raise HTTPException(409, f"Claim {claim_id} is {status.replace('_', ' ')}")
+
+
+def set_status(connection: sqlite3.Connection, claim_id: str, status: str) -> None:
+    connection.execute(
+        "UPDATE claims SET status = ? WHERE claim_id = ?", (status, claim_id)
+    )
+
+
+def approval_limit(connection: sqlite3.Connection) -> float:
+    return setting(connection, "company")["payout_approval_limit"]
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str, connection: Db) -> dict[str, Any]:
+    """Start work on a waiting claim, clearing any earlier steps."""
+    require_status(connection, claim_id, "waiting", "in_progress")
+    connection.execute("DELETE FROM steps WHERE claim_id = ?", (claim_id,))
+    set_status(connection, claim_id, "in_progress")
+    return claim_view(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
+def record_step(claim_id: str, step: Step, connection: Db) -> dict[str, Any]:
+    """Record one step of the agent's work on a claim."""
+    find(
+        connection, "SELECT claim_id FROM claims WHERE claim_id = ?", claim_id, "Claim"
+    )
+    cursor = connection.execute(
+        "INSERT INTO steps (claim_id, thread_id, kind, content, created_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (claim_id, step.thread_id, step.kind, step.content, now()),
+    )
+    return {"step_id": cursor.lastrowid, **step.model_dump()}
+
+
+@app.get("/api/claims/{claim_id}/steps", operation_id="list_steps")
+def list_steps(claim_id: str, connection: Db) -> list[dict[str, Any]]:
+    """List the agent's steps on a claim in order."""
+    find(
+        connection, "SELECT claim_id FROM claims WHERE claim_id = ?", claim_id, "Claim"
+    )
+    rows = connection.execute(
+        "SELECT step_id, thread_id, kind, content, created_at FROM steps "
+        "WHERE claim_id = ? ORDER BY step_id",
+        (claim_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="decide_claim")
+def decide_claim(claim_id: str, decision: Decision, connection: Db) -> dict[str, Any]:
+    """Record the decision on a claim that is in progress."""
+    require_status(connection, claim_id, "in_progress")
+    connection.execute(
+        "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            claim_id,
+            decision.thread_id,
+            decision.decision,
+            round(decision.payout, 2),
+            decision.reason,
+            decision.policy_section,
+            now(),
+        ),
+    )
+    needs_sign_off = (
+        decision.decision == "approve" and decision.payout > approval_limit(connection)
+    )
+    set_status(
+        connection, claim_id, "awaiting_sign_off" if needs_sign_off else "decided"
+    )
+    return claim_view(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/payments", operation_id="pay_claim")
+def pay_claim(claim_id: str, payment: Payment, connection: Db) -> dict[str, Any]:
+    """Pay a claim's approved payout, which over the limit needs a sign-off."""
+    claim = claim_view(connection, claim_id)
+    decision = claim["decision"]
+    if decision is None or decision["decision"] != "approve":
+        raise HTTPException(409, f"Claim {claim_id} has not been approved")
+    if claim["payment"] is not None:
+        raise HTTPException(409, f"Claim {claim_id} has already been paid")
+    limit = approval_limit(connection)
+    if decision["payout"] > limit and claim["sign_off"] is None:
+        raise HTTPException(
+            403,
+            f"Payouts over ${limit:,.2f} need a handler's sign-off. "
+            "The payment is held until a handler signs off.",
+        )
+    if round(payment.amount, 2) != decision["payout"]:
+        raise HTTPException(
+            409, f"The amount must be the approved payout of ${decision['payout']:,.2f}"
+        )
+    connection.execute(
+        "INSERT INTO payments VALUES (?, ?, ?)", (claim_id, decision["payout"], now())
+    )
+    return claim_view(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, sign_off: SignOff, connection: Db) -> dict[str, Any]:
+    """Sign off a payout over the limit as a handler, which releases the payment."""
+    find(
+        connection,
+        "SELECT handler_id FROM handlers WHERE handler_id = ?",
+        sign_off.handler_id,
+        "Handler",
+    )
+    require_status(connection, claim_id, "awaiting_sign_off")
+    payout = claim_view(connection, claim_id)["decision"]["payout"]
+    connection.execute(
+        "INSERT INTO sign_offs VALUES (?, ?, ?)", (claim_id, sign_off.handler_id, now())
+    )
+    connection.execute(
+        "INSERT INTO payments VALUES (?, ?, ?)", (claim_id, payout, now())
+    )
+    set_status(connection, claim_id, "decided")
+    return claim_view(connection, claim_id)

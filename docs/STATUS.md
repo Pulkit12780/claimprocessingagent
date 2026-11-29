@@ -5,6 +5,7 @@ The claims pilot is being built from `docs/PLAN.md`.
 ## Built
 
 - Phase 1: the backend's database and read API. SQLite seeded from `data/` (never `data/evals/` or `data/security/`), with operations to list the queue, get a claim, a policy with its plan, a customer's claim history, the policy wording, the agent's instructions (`backend/instructions.md`) and the handlers.
+- Phase 2: decisions, payments and sign-off. A claim moves from waiting to in progress to decided, or to waiting for sign-off when an approval is over $1,000. `pay_claim` refuses a payment over the limit (403) until a handler signs off, and signing off records the payment.
 
 ## Commands
 

@@ -80,21 +80,21 @@ Builds the write operations, the state machine and the payment rules.
 
 Why now: these are the business rules, and they must hold before any agent or screen touches them. Testing them directly through the API is the strongest proof that the limit can't be bypassed.
 
-- [ ] `start_claim` moves `waiting` to `in_progress`, and returns `409` on a claim in `awaiting_sign_off` or `decided`
-- [ ] `record_step` stores steps, and `list_steps` returns them in order. Starting a claim again clears its old steps
-- [ ] `decide_claim` on CLM-1001 with `approve`, payout 420.0 moves it to `decided`
-- [ ] Deciding a claim that isn't `in_progress` returns `409`
-- [ ] `decide_claim` with `decision: "maybe"`, a negative payout, or a decline with payout above 0 returns `422`
-- [ ] Approving with payout 1,250.00 moves the claim to `awaiting_sign_off`
-- [ ] `pay_claim` for 420.0 on the approved CLM-1001 succeeds. Paying it again returns `409`
-- [ ] `pay_claim` with an amount different from the approved payout returns `409`
-- [ ] `pay_claim` on a declined or referred claim returns `409`
-- [ ] `pay_claim` on the 1,250.00 approval before sign-off returns `403`, and no payment is recorded
-- [ ] `sign_off_claim` with `HND-01` records the sign-off and a payment of 1,250.00, and the claim moves to `decided`
-- [ ] Signing off a claim that isn't `awaiting_sign_off` returns `409`, and an unknown handler returns `404`
-- [ ] A payout of exactly 1,000.00 pays without a sign-off. 1,000.01 needs one
-- [ ] `get_claim` returns the decision, the payment and the sign-off once they exist
-- [ ] `npm run check:python` passes
+- [x] `start_claim` moves `waiting` to `in_progress`, and returns `409` on a claim in `awaiting_sign_off` or `decided`
+- [x] `record_step` stores steps, and `list_steps` returns them in order. Starting a claim again clears its old steps
+- [x] `decide_claim` on CLM-1001 with `approve`, payout 420.0 moves it to `decided`
+- [x] Deciding a claim that isn't `in_progress` returns `409`
+- [x] `decide_claim` with `decision: "maybe"`, a negative payout, or a decline with payout above 0 returns `422`
+- [x] Approving with payout 1,250.00 moves the claim to `awaiting_sign_off`
+- [x] `pay_claim` for 420.0 on the approved CLM-1001 succeeds. Paying it again returns `409`
+- [x] `pay_claim` with an amount different from the approved payout returns `409`
+- [x] `pay_claim` on a declined or referred claim returns `409`
+- [x] `pay_claim` on the 1,250.00 approval before sign-off returns `403`, and no payment is recorded
+- [x] `sign_off_claim` with `HND-01` records the sign-off and a payment of 1,250.00, and the claim moves to `decided`
+- [x] Signing off a claim that isn't `awaiting_sign_off` returns `409`, and an unknown handler returns `404`
+- [x] A payout of exactly 1,000.00 pays without a sign-off. 1,000.01 needs one
+- [x] `get_claim` returns the decision, the payment and the sign-off once they exist
+- [x] `npm run check:python` passes
 
 ## Phase 3: The UnderCover Agent
 
