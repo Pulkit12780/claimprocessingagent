@@ -140,11 +140,11 @@ Completes what the team needs to see.
 - **Instructions** (`#/instructions`): the agent's instructions, read only, from `GET /api/instructions`.
 - The queue refreshes every five seconds, so states change as the agent works.
 
-- [ ] vitest tests cover the timeline (steps in order, polling stops when decided), the sign-off flow (button calls the API, then shows the payment) and the instructions page
-- [ ] In the browser, while `uv run -m agent CLM-1002` runs, the claim page shows new steps appearing and then the decision, without a reload
-- [ ] In the browser, a claim approved over $1,000 shows "Waiting for sign-off". Signing off as Dana Whitfield shows the payment and her name
-- [ ] The instructions page shows the same text as `backend/instructions.md`, and nothing on it can be edited
-- [ ] `npm run check:ts` passes
+- [x] vitest tests cover the timeline (steps in order, polling stops when decided), the sign-off flow (button calls the API, then shows the payment) and the instructions page
+- [x] In the browser, while `uv run -m agent CLM-1002` runs, the claim page shows new steps appearing and then the decision, without a reload
+- [x] In the browser, a claim approved over $1,000 shows "Waiting for sign-off". Signing off as Dana Whitfield shows the payment and her name
+- [x] The instructions page shows the same text as `backend/instructions.md`, and nothing on it can be edited
+- [x] `npm run check:ts` passes
 
 ## Phase 6: End-to-end tests and handover
 

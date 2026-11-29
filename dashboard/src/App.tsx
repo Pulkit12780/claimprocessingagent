@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useHash } from "./api";
 import { ClaimPage } from "./ClaimPage";
+import { Instructions } from "./Instructions";
 import { Queue } from "./Queue";
 
 function Health() {
@@ -18,8 +19,9 @@ function Health() {
 
 function Page({ hash }: Readonly<{ hash: string }>) {
   const claim = /^#\/claims\/([\w-]+)$/.exec(hash);
-  if (claim?.[1]) return <ClaimPage claimId={claim[1]} />;
-  return <Queue refreshMs={0} />;
+  if (claim?.[1]) return <ClaimPage key={claim[1]} claimId={claim[1]} />;
+  if (hash === "#/instructions") return <Instructions />;
+  return <Queue refreshMs={5000} />;
 }
 
 export function App() {
@@ -32,6 +34,7 @@ export function App() {
         </a>
         <nav aria-label="Main">
           <a href="#/">Queue</a>
+          <a href="#/instructions">Instructions</a>
         </nav>
         <Health />
       </header>

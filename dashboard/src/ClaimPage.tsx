@@ -1,5 +1,8 @@
+import { useState } from "react";
+import { Activity } from "./Activity";
 import { useApi } from "./api";
 import { DECISION_LABELS, date, label, money } from "./format";
+import { SignOff } from "./SignOff";
 import { StatusChip } from "./StatusChip";
 import type { Claim, ClaimHistory, Plan, Policy } from "./types";
 
@@ -14,7 +17,10 @@ const LIMITS: [keyof Plan, string][] = [
   ["deductible", "Deductible"],
 ];
 
-function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
+function DecisionPanel({
+  claim,
+  onSignedOff,
+}: Readonly<{ claim: Claim; onSignedOff: () => void }>) {
   const { decision, payment, sign_off: signOff } = claim;
   if (!decision) {
     return (
@@ -46,7 +52,10 @@ function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
         </p>
       )}
       {claim.status === "awaiting_sign_off" && (
-        <p className="alert">Waiting for sign-off</p>
+        <>
+          <p className="alert">Waiting for sign-off</p>
+          <SignOff claimId={claim.claim_id} onSignedOff={onSignedOff} />
+        </>
       )}
     </section>
   );
@@ -115,7 +124,14 @@ function HistoryPanel({ customerId }: Readonly<{ customerId: string }>) {
 }
 
 export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
-  const { data: claim, error } = useApi<Claim>(`/api/claims/${claimId}`);
+  const [polling, setPolling] = useState(true);
+  const {
+    data: claim,
+    error,
+    reload,
+  } = useApi<Claim>(`/api/claims/${claimId}`, polling ? 2000 : 0);
+  const active = claim?.status === "waiting" || claim?.status === "in_progress";
+  if (claim && polling !== active) setPolling(active);
   if (error) return <p role="alert">Claim {claimId} could not be loaded.</p>;
   if (!claim) return <p>Loading {claimId}</p>;
 
@@ -137,7 +153,8 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
       </p>
       <div className="columns">
         <div className="stack">
-          <DecisionPanel claim={claim} />
+          <DecisionPanel claim={claim} onSignedOff={reload} />
+          <Activity claimId={claim.claim_id} status={claim.status} />
           <section className="panel">
             <h2>Story</h2>
             <p>{claim.story}</p>
