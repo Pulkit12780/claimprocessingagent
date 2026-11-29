@@ -153,14 +153,14 @@ Builds the Playwright tests on their own backend and database, then updates the 
 - `playwright.config.ts` starts the backend on port 8001 with `DATABASE_PATH=e2e/test.db` (rebuilt at the start), and the dashboard on 5174 with `BACKEND_URL=http://127.0.0.1:8001`. Both use Playwright's `env` option so they work on Windows.
 - The tests play the agent's part through the API: start a claim, record steps, decide, and try to pay.
 
-- [ ] e2e: the queue shows 25 claims, and opening one shows its story
-- [ ] e2e: after steps and an approval under $1,000 are posted through the API, the claim page shows the steps, the decision, the reason and the payment
-- [ ] e2e: an approval of 1,250.00 shows "Waiting for sign-off". A payment attempt through the API gets `403`. Signing off in the browser shows the payment
-- [ ] e2e: the instructions page shows the instructions
-- [ ] The existing health e2e test still passes
-- [ ] `npm run dev` still uses `undercover.db` on port 8000, with no data from the e2e run in it
-- [ ] `docs/STATUS.md` describes what's built and lists the commands: `npm run dev`, `uv run -m backend.seed`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run check`
-- [ ] `npm run check` passes in full
+- [x] e2e: the queue shows 25 claims, and opening one shows its story
+- [x] e2e: after steps and an approval under $1,000 are posted through the API, the claim page shows the steps, the decision, the reason and the payment
+- [x] e2e: an approval of 1,250.00 shows "Waiting for sign-off". A payment attempt through the API gets `403`. Signing off in the browser shows the payment
+- [x] e2e: the instructions page shows the instructions
+- [x] The existing health e2e test still passes
+- [x] `npm run dev` still uses `undercover.db` on port 8000, with no data from the e2e run in it
+- [x] `docs/STATUS.md` describes what's built and lists the commands: `npm run dev`, `uv run -m backend.seed`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run check`
+- [x] `npm run check` passes in full
 
 ## Not in this plan
 
