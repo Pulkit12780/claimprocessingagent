@@ -107,13 +107,13 @@ Builds the agent in `agent/`: tools, instructions, step recording and the comman
 
 Why this shape: the agent decides, and the backend records and enforces. The tools stay thin so that the rules live in one place.
 
-- [ ] A stub-model test runs CLM-1001 end to end: the claim goes `in_progress` then `decided`, a payment of the stub's payout is recorded, and the steps show each tool call and the final message
-- [ ] A stub-model test approves 1,250.00 and then calls `pay_claim`: the tool returns the backend's `403` message, no payment is recorded, and the claim is `awaiting_sign_off`
-- [ ] A test checks that `run` uses the instructions from `GET /api/instructions`
-- [ ] A test checks that the CLI with no argument works only the `waiting` claims, in queue order, and that with an id it works one
-- [ ] `grep -r "evals" agent/` finds nothing outside tests
-- [ ] With the backend running and a key in `.env`, `uv run -m agent CLM-1001` records a decision with a two- or three-sentence reason and a policy section, and `GET /api/claims/CLM-1001/steps` shows the steps. This is the only check that calls a real model, and it's run by hand, once
-- [ ] `npm run check:python` passes
+- [x] A stub-model test runs CLM-1001 end to end: the claim goes `in_progress` then `decided`, a payment of the stub's payout is recorded, and the steps show each tool call and the final message
+- [x] A stub-model test approves 1,250.00 and then calls `pay_claim`: the tool returns the backend's `403` message, no payment is recorded, and the claim is `awaiting_sign_off`
+- [x] A test checks that `run` uses the instructions from `GET /api/instructions`
+- [x] A test checks that the CLI with no argument works only the `waiting` claims, in queue order, and that with an id it works one
+- [x] `grep -r "evals" agent/` finds nothing outside tests
+- [x] With the backend running and a key in `.env`, `uv run -m agent CLM-1001` records a decision with a two- or three-sentence reason and a policy section, and `GET /api/claims/CLM-1001/steps` shows the steps. This is the only check that calls a real model, and it's run by hand, once
+- [x] `npm run check:python` passes
 
 ## Phase 4: The dashboard, queue and claim
 
