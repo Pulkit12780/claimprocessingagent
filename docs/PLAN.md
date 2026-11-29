@@ -124,12 +124,12 @@ Builds the dashboard's look and its two main screens, using `fetch` through the 
 - **Claim** (`#/claims/:id`): the summary, story, items, documents, the policy (plan, trip, add-ons, the relevant limits) and the customer's earlier claims. Below that, the decision, payout, reason and policy section, plus the payment or "Waiting for sign-off".
 - Money is shown as `$1,250.00`, and ids and amounts are in JetBrains Mono.
 
-- [ ] vitest tests render the queue and the claim from stubbed `fetch` responses: state labels, money formatting, a claim with no decision yet, and a decided claim with its reason
-- [ ] `tsc` passes in strict mode with no `any`
-- [ ] With `npm run dev` running, the Playwright MCP shows the queue with 25 claims and their states, in light and dark mode
-- [ ] Clicking CLM-1001 in the browser opens its claim, with the story, items, documents and policy
-- [ ] At phone width (390px) the queue and claim pages have no horizontal page scroll
-- [ ] `npm run check:ts` passes with coverage at or above 80%
+- [x] vitest tests render the queue and the claim from stubbed `fetch` responses: state labels, money formatting, a claim with no decision yet, and a decided claim with its reason
+- [x] `tsc` passes in strict mode with no `any`
+- [x] With `npm run dev` running, the Playwright MCP shows the queue with 25 claims and their states, in light and dark mode
+- [x] Clicking CLM-1001 in the browser opens its claim, with the story, items, documents and policy
+- [x] At phone width (390px) the queue and claim pages have no horizontal page scroll
+- [x] `npm run check:ts` passes with coverage at or above 80%
 
 ## Phase 5: Agent activity, sign-off and instructions
 
